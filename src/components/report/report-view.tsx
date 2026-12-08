@@ -88,6 +88,8 @@ export default function ReportView({
         if (controllerRef.current === controller) setError("The report timed out. Please try again.");
       } else if (err instanceof ApiError && err.status === 401) {
         setError("Your session expired. Please sign in again.");
+      } else if (err instanceof ApiError && err.status === 403) {
+        setError("You don't have access to generate this report. Ask your administrator for IMETCO group access.");
       } else if (err instanceof TypeError) {
         setError("Sorry, there is a problem with the server.");
       } else {

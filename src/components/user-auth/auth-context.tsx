@@ -22,11 +22,24 @@ export type SignInOutcome =
   | { status: "signedIn" }
   | { status: "newPasswordRequired" };
 
+// Never treat a missing or blank value as "no restriction".
+const REQUIRED_GROUP =
+  process.env.NEXT_PUBLIC_REQUIRED_GROUP?.trim() || "imetco-access-group";
+
+function groupsOf(payload: Record<string, unknown> | undefined): string[] {
+  const raw = payload?.["cognito:groups"];
+  return Array.isArray(raw) ? raw.filter((g): g is string => typeof g === "string") : [];
+}
+
+type SessionInfo = { email: string; accessToken: string; groups: string[] };
+
 type AuthContextValue = {
   isAuthenticated: boolean;
   sessionChecked: boolean;
   email: string;
   accessToken: string;
+  groups: string[];
+  hasAccess: boolean;
   signIn: (email: string, password: string) => Promise<SignInOutcome>;
   confirmNewPassword: (newPassword: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
@@ -39,6 +52,8 @@ const AuthContext = createContext<AuthContextValue>({
   sessionChecked: false,
   email: "",
   accessToken: "",
+  groups: [],
+  hasAccess: false,
   signIn: async () => ({ status: "signedIn" }),
   confirmNewPassword: async () => {},
   signInWithGoogle: async () => {},
@@ -52,7 +67,7 @@ export function useAuthContext() {
   return useContext(AuthContext);
 }
 
-async function readSession(): Promise<{ email: string; accessToken: string } | null> {
+async function readSession(): Promise<SessionInfo | null> {
   try {
     await getCurrentUser();
     const session = await fetchAuthSession();
@@ -63,7 +78,7 @@ async function readSession(): Promise<{ email: string; accessToken: string } | n
       (typeof payload?.email === "string" && payload.email) ||
       (typeof payload?.["cognito:username"] === "string" && payload["cognito:username"]) ||
       "";
-    return { email, accessToken };
+    return { email, accessToken, groups: groupsOf(payload) };
   } catch {
     return null;
   }
@@ -72,11 +87,13 @@ async function readSession(): Promise<{ email: string; accessToken: string } | n
 export function AuthContextProvider({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState("");
   const [accessToken, setAccessToken] = useState("");
+  const [groups, setGroups] = useState<string[]>([]);
   const [sessionChecked, setSessionChecked] = useState(false);
 
-  const applySession = useCallback((session: { email: string; accessToken: string } | null) => {
+  const applySession = useCallback((session: SessionInfo | null) => {
     setEmail(session?.email ?? "");
     setAccessToken(session?.accessToken ?? "");
+    setGroups(session?.groups ?? []);
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -176,9 +193,11 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
     const payload = session.tokens?.idToken?.payload as Record<string, unknown> | undefined;
     const nextEmail =
       (typeof payload?.email === "string" && payload.email) || email;
-    applySession({ email: nextEmail, accessToken: access });
+    applySession({ email: nextEmail, accessToken: access, groups: groupsOf(payload) });
     return { accessToken: access, idToken: id };
   }, [applySession, email]);
+
+  const hasAccess = groups.includes(REQUIRED_GROUP);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -186,6 +205,8 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
       sessionChecked,
       email,
       accessToken,
+      groups,
+      hasAccess,
       signIn,
       confirmNewPassword,
       signInWithGoogle,
@@ -197,6 +218,8 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
       confirmNewPassword,
       email,
       getFreshTokens,
+      groups,
+      hasAccess,
       sessionChecked,
       signIn,
       signInWithGoogle,

@@ -231,8 +231,26 @@ function MisconfiguredPanel() {
   );
 }
 
+function AccessDeniedPanel() {
+  const { email, signOut } = useAuthContext();
+  return (
+    <>
+      <span className="auth-icon auth-icon-error"><SafetyCertificateOutlined /></span>
+      <span className="auth-eyebrow">Access restricted</span>
+      <h1>You don&apos;t have access to IMETCO</h1>
+      <p>
+        <strong>{email}</strong> is signed in but is not a member of the IMETCO group.
+        Ask your administrator for access, then sign in again.
+      </p>
+      <Button className="auth-signin" type="primary" size="large" block onClick={() => void signOut()}>
+        Sign out
+      </Button>
+    </>
+  );
+}
+
 export default function AuthGate({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, sessionChecked } = useAuthContext();
+  const { isAuthenticated, sessionChecked, hasAccess } = useAuthContext();
 
   if (!sessionChecked) {
     return (
@@ -257,6 +275,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     return (
       <AuthShell>
         <SignInPanel />
+      </AuthShell>
+    );
+  }
+
+  if (!hasAccess) {
+    return (
+      <AuthShell>
+        <AccessDeniedPanel />
       </AuthShell>
     );
   }

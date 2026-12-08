@@ -52,6 +52,8 @@ export default function SubmitButton({ input, analysisType = "existing", onUpdat
         message.error("Analysis timed out. Please try again.");
       } else if (err instanceof ApiError && err.status === 401) {
         message.error("Your session expired. Please sign in again.");
+      } else if (err instanceof ApiError && err.status === 403) {
+        message.error("You don't have access to run this analysis. Ask your administrator for IMETCO group access.");
       } else if (err instanceof TypeError) {
         message.error("Sorry, there is a problem with the server");
       } else {
