@@ -372,7 +372,7 @@ input:focus-visible {
 }
 
 .auth-card h1 {
-  margin: 0;
+  margin: 0 0 24px;
   color: var(--navy-dark);
   font-size: clamp(26px, 5vw, 32px);
   font-weight: 700;
@@ -382,7 +382,7 @@ input:focus-visible {
 
 .auth-card p {
   max-width: 380px;
-  margin: 16px 0 26px;
+  margin: 12px 0 22px;
   color: #44403c;
   line-height: 1.65;
 }

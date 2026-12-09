@@ -155,10 +155,6 @@ function SignInPanel() {
       <span className="auth-icon"><SafetyCertificateOutlined /></span>
       <span className="auth-eyebrow">Engineering workspace</span>
       <h1>Welcome to IntelliFrame RF Analysis</h1>
-      <p>
-        Sign in with your company Google account or Cognito credentials to analyse purlin lines
-        and generate engineering reports.
-      </p>
 
       <Button
         className="auth-signin auth-google"
